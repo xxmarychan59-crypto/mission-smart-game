@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mission Smart: Tantangan Ilmu Pengetahuan</title>
+    <style>
+        :root {
+            --primary: #4a90e2;
+            --secondary: #f39c12;
+            --success: #2ecc71;
+            --danger: #e74c3c;
+            --bg: #f4f7f6;
+            --text: #2c3e50;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        #game-container {
+            background: white;
+            width: 90%;
+            max-width: 600px;
+            padding: 2rem;
+            border-radius: 15px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .screen { display: none; }
+        .active { display: block; animation: fadeIn 0.5s ease; }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        h1 { color: var(--primary); margin-bottom: 0.5rem; }
+        p.subtitle { color: #7f8c8d; margin-bottom: 2rem; }
+
+        .btn {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            font-size: 1rem;
+            border-radius: 25px;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-top: 1rem;
+        }
+
+        .btn:hover { background: #357abd; transform: scale(1.05); }
+
+        .stats-bar {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 20px;
+            padding: 10px;
+            background: #eef2f3;
+            border-radius: 10px;
+            font-weight: bold;
+        }
+
+        .question-box {
+            margin: 20px 0;
+            font-size: 1.2rem;
+            min-height: 60px;
+        }
+
+        .options-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 10px;
+        }
+
+        .option-btn {
+            background: #fff;
+            border: 2px solid #ddd;
+            padding: 12px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: 0.2s;
+            text-align: left;
+            font-size: 1rem;
+        }
+
+        .option-btn:hover { border-color: var(--primary); background: #f0f7ff; }
+        .option-btn.correct { background: var(--success); color: white; border-color: var(--success); }
+        .option-btn.wrong { background: var(--danger); color: white; border-color: var(--danger); }
+
+        .timer-wrapper {
+            width: 100%;
+            height: 10px;
+            background: #eee;
+            border-radius: 5px;
+            margin-bottom: 15px;
+            display: none;
+        }
+
+        #timer-bar {
+            height: 100%;
+            background: var(--secondary);
+            width: 100%;
+            border-radius: 5px;
+            transition: width 0.1s linear;
+        }
+
+        .badge-card {
+            display: inline-block;
+            margin: 10px;
+            padding: 15px;
+            border: 2px solid var(--secondary);
+            border-radius: 10px;
+            background: #fff9ef;
+        }
+
+        .badge-icon { font-size: 2rem; display: block; }
+
+        .trap-warning {
+            color: var(--danger);
+            font-size: 0.8rem;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+    </style>
+</head>
+<body>
+
+<div id="game-container">
+    <!-- Halaman Awal -->
+    <div id="start-screen" class="screen active">
+        <h1>Mission Smart</h1>
+        <p class="subtitle">Tantangan Ilmu Pengetahuan</p>
+        <div style="text-align: left; background: #f9f9f9; padding: 15px; border-radius: 10px; margin-bottom: 20px;">
+            <strong>Aturan Main:</strong>
+            <ul style="padding-left: 20px; font-size: 0.9rem;">
+                <li>Jawab pertanyaan untuk mengumpulkan poin (+10).</li>
+                <li>Selesaikan 3 Level: Mudah, Sedang, Sulit.</li>
+                <li>Waspada soal tantangan dengan <strong>Timer</strong>!</li>
+                <li>Hati-hati dengan <strong>Soal Jebakan</strong> yang menipu.</li>
+                <li>Dapatkan Badge keren di akhir misi!</li>
+            </ul>
+        </div>
+        <button class="btn" onclick="startGame()">Mulai Petualangan</button>
+    </div>
+
+    <!-- Halaman Game -->
+    <div id="quiz-screen" class="screen">
+        <div class="stats-bar">
+            <span>Level: <span id="display-level">1</span></span>
+            <span>Poin: <span id="display-score">0</span></span>
+        </div>
+        
+        <div id="timer-container" class="timer-wrapper">
+            <div id="timer-bar"></div>
+        </div>
+
+        <div id="trap-indicator" class="trap-warning" style="display:none;">⚠️ PERINGATAN: Baca dengan sangat teliti!</div>
+        
+        <div class="question-box" id="question-text">Memuat pertanyaan...</div>
+        
+        <div class="options-grid" id="options-container">
+            <!-- Tombol jawaban akan muncul di sini -->
+        </div>
+    </div>
+
+    <!-- Halaman Hasil Akhir -->
+    <div id="result-screen" class="screen">
+        <h2>Misi Selesai!</h2>
+        <p>Luar biasa, kamu telah menyelesaikan semua tantangan.</p>
+        <div style="font-size: 2rem; font-weight: bold; margin: 10px 0;">
+            Total Skor: <span id="final-score">0</span>
+        </div>
+        <div id="badges-container">
+            <!-- Badge akan muncul di sini -->
+        </div>
+        <button class="btn" onclick="location.reload()">Main Lagi</button>
+    </div>
+</div>
+
+<script>
+    const quizData = [
+        // LEVEL 1: MUDAH (IPA/IPS Dasar)
+        {
+            level: 1,
+            question: "Planet manakah yang dikenal sebagai Planet Merah?",
+            options: ["Venus", "Mars", "Jupiter", "Saturnus"],
+            answer: 1,
+            type: "normal"
+        },
+        {
+            level: 1,
+            question: "Hewan yang memakan tumbuhan saja disebut...",
+            options: ["Karnivora", "Omnivora", "Herbivora", "Insektivora"],
+            answer: 2,
+            type: "normal"
+        },
+        {
+            level: 1,
+            question: "Indonesia merdeka pada tanggal 17 Agustus tahun...",
+            options: ["1942", "1945", "1950", "1965"],
+            answer: 1,
+            type: "normal"
+        },
+
+        // LEVEL 2: SEDANG (Biologi/Fisika Dasar + Bonus Timer)
+        {
+            level: 2,
+            question: "BONUS CEPAT: Apa organ utama manusia untuk bernapas?",
+            options: ["Jantung", "Lambung", "Paru-paru", "Ginjal"],
+            answer: 2,
+            type: "bonus",
+            timer: 5
+        },
+        {
+            level: 2,
+            question: "Zat hijau pada daun yang berfungsi untuk fotosintesis adalah...",
+            options: ["Stomata", "Klorofil", "Oksigen", "Glukosa"],
+            answer: 1,
+            type: "normal"
+        },
+        {
+            level: 2,
+            question: "Gaya yang menyebabkan benda jatuh ke bawah adalah gaya...",
+            options: ["Magnet", "Gesek", "Pegas", "Gravitasi"],
+            answer: 3,
+            type: "normal"
+        },
+
+        // LEVEL 3: SULIT (Analisis + Jebakan)
+        {
+            level: 3,
+            question: "JEBAKAN: Manakah yang BUKAN merupakan makhluk hidup?",
+            options: ["Virus", "Batu Akik", "Bakteri", "Jamur"],
+            answer: 1,
+            type: "trap"
+        },
+        {
+            level: 3,
+            question: "Bagian terkecil dari makhluk hidup yang fungsional disebut...",
+            options: ["Jaringan", "Organ", "Sel", "Sistem"],
+            answer: 2,
+            type: "normal"
+        },
+        {
+            level: 3,
+            question: "TANTANGAN AKHIR: Urutan lapisan atmosfer dari yang paling dekat dengan bumi adalah...",
+            options: ["Troposfer", "Stratosfer", "Mesosfer", "Eksosfer"],
+            answer: 0,
+            type: "bonus",
+            timer: 7
+        }
+    ];
+
+    let currentQuestionIndex = 0;
+    let score = 0;
+    let timerInterval;
+    let badgesEarned = [];
+
+    const startScreen = document.getElementById('start-screen');
+    const quizScreen = document.getElementById('quiz-screen');
+    const resultScreen = document.getElementById('result-screen');
+    const questionText = document.getElementById('question-text');
+    const optionsContainer = document.getElementById('options-container');
+    const scoreDisplay = document.getElementById('display-score');
+    const levelDisplay = document.getElementById('display-level');
+    const timerBar = document.getElementById('timer-bar');
+    const timerContainer = document.getElementById('timer-container');
+    const trapIndicator = document.getElementById('trap-indicator');
+
+    function startGame() {
+        startScreen.classList.remove('active');
+        quizScreen.classList.add('active');
+        loadQuestion();
+    }
+
+    function loadQuestion() {
+        clearInterval(timerInterval);
+        const q = quizData[currentQuestionIndex];
+        
+        // Update stats
+        levelDisplay.innerText = q.level;
+        scoreDisplay.innerText = score;
+
+        // Reset UI
+        questionText.innerText = q.question;
+        optionsContainer.innerHTML = '';
+        timerContainer.style.display = 'none';
+        trapIndicator.style.display = (q.type === 'trap') ? 'block' : 'none';
+
+        // Check level 1 completion for badge
+        if (currentQuestionIndex > 0 && quizData[currentQuestionIndex-1].level === 1 && q.level === 2) {
+            addBadge("Pemula Cerdas", "🏅");
+        }
+
+        // Handle Options
+        q.options.forEach((opt, index) => {
+            const btn = document.createElement('button');
+            btn.className = 'option-btn';
+            btn.innerText = opt;
+            btn.onclick = () => checkAnswer(index);
+            optionsContainer.appendChild(btn);
+        });
+
+        // Handle Bonus Timer
+        if (q.type === 'bonus') {
+            startTimer(q.timer);
+        }
+    }
+
+    function startTimer(seconds) {
+        timerContainer.style.display = 'block';
+        let timeLeft = seconds;
+        timerBar.style.width = '100%';
+        
+        const step = 100 / (seconds * 10);
+        let width = 100;
+
+        timerInterval = setInterval(() => {
+            width -= step;
+            timerBar.style.width = width + '%';
+            if (width <= 0) {
+                clearInterval(timerInterval);
+                checkAnswer(-1); // Waktu habis dianggap salah
+            }
+        }, 100);
+    }
+
+    function checkAnswer(selectedIndex) {
+        clearInterval(timerInterval);
+        const q = quizData[currentQuestionIndex];
+        const buttons = optionsContainer.getElementsByClassName('option-btn');
+
+        // Nonaktifkan semua tombol setelah klik
+        for(let b of buttons) b.style.pointerEvents = 'none';
+
+        if (selectedIndex === q.answer) {
+            if (selectedIndex !== -1) buttons[selectedIndex].classList.add('correct');
+            score += 10;
+        } else {
+            if (selectedIndex !== -1) buttons[selectedIndex].classList.add('wrong');
+            // Tunjukkan jawaban yang benar
+            buttons[q.answer].classList.add('correct');
+        }
+
+        setTimeout(() => {
+            currentQuestionIndex++;
+            if (currentQuestionIndex < quizData.length) {
+                loadQuestion();
+            } else {
+                endGame();
+            }
+        }, 1200);
+    }
+
+    function addBadge(name, icon) {
+        if (!badgesEarned.includes(name)) {
+            badgesEarned.push(name);
+            // Notifikasi sederhana bisa ditambahkan di sini
+        }
+    }
+
+    function endGame() {
+        quizScreen.classList.remove('active');
+        resultScreen.classList.add('active');
+        
+        document.getElementById('final-score').innerText = score;
+        addBadge("Pakar Muda", "🎓");
+
+        const badgeContainer = document.getElementById('badges-container');
+        badgeContainer.innerHTML = '';
+        
+        badgesEarned.forEach(bName => {
+            let icon = bName === "Pemula Cerdas" ? "🏅" : "🎓";
+            badgeContainer.innerHTML += `
+                <div class="badge-card">
+                    <span class="badge-icon">${icon}</span>
+                    <strong>${bName}</strong>
+                </div>
+            `;
+        });
+    }
+</script>
+
+</body>
+</html>
